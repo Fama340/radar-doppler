@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#060a1c">
+  <meta name="description" content="Tableau de bord du projet Radar Doppler acoustique : figures et résultats de chaque étape.">
+  <title>Tableau de bord du projet</title>
+  <link rel="stylesheet" href="tableau-de-bord.css">
+</head>
+<body>
+  <header class="entete">
+    <a class="retour" href="index.html" aria-label="Revenir au radar">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+      Radar
+    </a>
+    <div class="entete-titre">
+      <h1>Tableau de bord du projet</h1>
+      <p>Radar Doppler acoustique : figures et résultats de chaque étape</p>
+    </div>
+  </header>
+
+  <main class="contenu">
+    <!-- Chiffres clés -->
+    <section class="kpis" aria-label="Chiffres clés">
+      <div class="kpi">
+        <span class="kpi-etiquette">Porteuse émise</span>
+        <span class="kpi-valeur">19 kHz</span>
+        <span class="kpi-detail">1 m/s ≈ 111 Hz de décalage</span>
+      </div>
+      <div class="kpi">
+        <span class="kpi-etiquette">Marge écho / porteuse</span>
+        <span class="kpi-valeur">42,3 dB</span>
+        <span class="kpi-detail">Hanning, contre 15,8 dB en rectangulaire</span>
+      </div>
+      <div class="kpi">
+        <span class="kpi-etiquette">Erreur de vitesse</span>
+        <span class="kpi-valeur">0,11 m/s</span>
+        <span class="kpi-detail">spectrogramme de 256 échantillons</span>
+      </div>
+      <div class="kpi">
+        <span class="kpi-etiquette">Distance par chirp</span>
+        <span class="kpi-valeur">1,501 m</span>
+        <span class="kpi-detail">pour 1,5 m réels (420 échantillons)</span>
+      </div>
+      <div class="kpi">
+        <span class="kpi-etiquette">Gestes 2D reconnus</span>
+        <span class="kpi-valeur">100 %</span>
+        <span class="kpi-detail">de 5 à 25 dB de SNR (simulation)</span>
+      </div>
+      <div class="kpi accent">
+        <span class="kpi-etiquette">Appli web, test auto</span>
+        <span class="kpi-valeur">8 / 8</span>
+        <span class="kpi-detail">erreur 0,053 m/s sur signal simulé</span>
+      </div>
+    </section>
+
+    <!-- Chaîne de traitement -->
+    <section class="bloc">
+      <h2>Chaîne de traitement retenue</h2>
+      <ol class="chaine">
+        <li><b>Émission</b>sinusoïde 19 kHz, rampe 50 ms</li>
+        <li><b>Porteuse réelle</b>Welch, dérive d'horloge</li>
+        <li><b>Passe-bande</b>f0 ± 2 kHz</li>
+        <li><b>Démodulation I/Q</b>passe-bas 300 Hz</li>
+        <li><b>Décimation</b>48 kHz → 1 kHz</li>
+        <li><b>Passe-haut 12 Hz</b>supprime le statique</li>
+        <li><b>STFT Hanning</b>256 points, 87,5 %</li>
+        <li><b>Pic 20–250 Hz</b>seuil pic / médiane</li>
+        <li><b>Vitesse</b>v = Δf·c / (2 f0)</li>
+      </ol>
+    </section>
+
+    <!-- Filtre par étape -->
+    <nav class="filtres" aria-label="Filtrer par étape">
+      <button class="puce actif" data-filtre="tout" aria-pressed="true">Tout</button>
+      <button class="puce" data-filtre="e0" aria-pressed="false">0 · Matériel</button>
+      <button class="puce" data-filtre="e1" aria-pressed="false">1 · Bruit</button>
+      <button class="puce" data-filtre="e2" aria-pressed="false">2 · Corrélation</button>
+      <button class="puce" data-filtre="e3" aria-pressed="false">3 · FFT</button>
+      <button class="puce" data-filtre="e4" aria-pressed="false">4 · Filtrage</button>
+      <button class="puce" data-filtre="e5" aria-pressed="false">5 · AR</button>
+      <button class="puce" data-filtre="final" aria-pressed="false">Résultat</button>
+    </nav>
+
+    <!-- Étape 0 -->
+    <section class="etape" data-etape="e0">
+      <div class="etape-entete">
+        <span class="etape-num">0</span>
+        <div>
+          <h2>Test du matériel à 19 kHz</h2>
+          <p>Seule mesure réelle à ce jour : le haut-parleur et le micro d'un ordinateur portable.</p>
+        </div>
+      </div>
+      <div class="alerte">
+        <strong>À retenir pour les essais.</strong>
+        Le spectre enregistré s'arrête net vers 7,8 kHz et ne montre aucun pic à 19 kHz.
+        Le balayage de 15 à 20 kHz donne un écart pic / bruit de 1,2 à 8,9 dB seulement : quasi indétectable.
+        La chaîne audio de la machine semble couper tout ce qui dépasse 8 kHz : causes probables, le traitement
+        vocal du système, un micro en mode communication ou un casque Bluetooth. Il faut régler ce point avant
+        tout essai du radar, sur ordinateur comme dans l'appli web.
+      </div>
+      <div class="grille">
+        <figure class="carte-fig large" data-src="figures/etape0_resultat.png">
+          <img src="figures/etape0_resultat.png" alt="Densité spectrale de l'enregistrement : énergie sous 8 kHz, rien à 19 kHz" loading="lazy">
+          <figcaption><b>Spectre enregistré pendant l'émission à 19 kHz</b>Énergie jusqu'à 7,8 kHz, puis plancher de bruit : la porteuse n'est pas captée.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- Étape 1 -->
+    <section class="etape" data-etape="e1">
+      <div class="etape-entete">
+        <span class="etape-num">1</span>
+        <div>
+          <h2>Signaux, bruit, stationnarité, ergodicité</h2>
+          <p>Le SNR mesuré égale le SNR visé (20, 10 et 0 dB). Rapport de variances : bruit blanc 1,02, bruit rose 1,20 (stationnaires), bruit croissant 24,3.</p>
+        </div>
+      </div>
+      <div class="grille">
+        <figure class="carte-fig" data-src="figures/etape1_snr.png">
+          <img src="figures/etape1_snr.png" alt="Sinusoïde 19 kHz avec bruit à 20, 10 et 0 dB de SNR" loading="lazy">
+          <figcaption><b>Signal + bruit selon le SNR</b>Sinusoïde 19 kHz pure, puis à 20, 10 et 0 dB.</figcaption>
+        </figure>
+        <figure class="carte-fig" data-src="figures/etape1_stationnarite.png">
+          <img src="figures/etape1_stationnarite.png" alt="Variance par segment et densité spectrale de trois bruits" loading="lazy">
+          <figcaption><b>Stationnarité</b>Variance par segment (plate si stationnaire) et densité spectrale de Welch.</figcaption>
+        </figure>
+        <figure class="carte-fig" data-src="figures/etape1_ergodicite.png">
+          <img src="figures/etape1_ergodicite.png" alt="Histogrammes des moyennes temporelles de deux processus" loading="lazy">
+          <figcaption><b>Ergodicité</b>Écart-type des moyennes temporelles : 0,02 (bruit blanc, ergodique) contre 0,96 (non ergodique).</figcaption>
+        </figure>
+        <figure class="carte-fig" data-src="figures/etape1_modele.png">
+          <img src="figures/etape1_modele.png" alt="Histogramme du bruit blanc et gaussienne ajustée" loading="lazy">
+          <figcaption><b>Modèle du bruit</b>Histogramme du bruit blanc et loi normale ajustée.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- Étape 2 -->
+    <section class="etape" data-etape="e2">
+      <div class="etape-entete">
+        <span class="etape-num">2</span>
+        <div>
+          <h2>Corrélation et convolution</h2>
+          <p>Objet à 1,5 m : écho à 8,746 ms (420 échantillons). Le chirp retrouve 1,501 m ; la sinusoïde donne 0,086 m (corrélation périodique, ambiguë). Chirp : 100 % de réussite de 20 à 0 dB, 80 % à −10 dB.</p>
+        </div>
+      </div>
+      <div class="grille">
+        <figure class="carte-fig" data-src="figures/etape2_correlation.png">
+          <img src="figures/etape2_correlation.png" alt="Corrélation croisée avec une sinusoïde et avec un chirp" loading="lazy">
+          <figcaption><b>Retard de l'écho par corrélation</b>Sinusoïde 19 kHz (ambiguë) contre chirp 17–21 kHz (pic net).</figcaption>
+        </figure>
+        <figure class="carte-fig" data-src="figures/etape2_autocorrelation.png">
+          <img src="figures/etape2_autocorrelation.png" alt="Autocorrélation d'une sinusoïde, d'un bruit blanc et d'un chirp" loading="lazy">
+          <figcaption><b>Autocorrélation</b>Sinusoïde, bruit blanc et chirp : seul un pic fin permet de mesurer un retard.</figcaption>
+        </figure>
+        <figure class="carte-fig" data-src="figures/etape2_distance.png">
+          <img src="figures/etape2_distance.png" alt="Produit scalaire normalisé et distance euclidienne selon le déphasage" loading="lazy">
+          <figcaption><b>Ressemblance entre signaux</b>Le produit scalaire normalisé vaut cos(déphasage).</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- Étape 3 -->
+    <section class="etape" data-etape="e3">
+      <div class="etape-entete">
+        <span class="etape-num">3</span>
+        <div>
+          <h2>DFT, FFT et fenêtres de pondération</h2>
+          <p>DFT et FFT identiques (écart 1e−11) ; pour N = 2048 : 214 ms contre 0,14 ms. Une fenêtre à faibles lobes secondaires est indispensable pour voir l'écho à côté de la porteuse.</p>
+        </div>
+      </div>
+      <div class="tableaux">
+        <table>
+          <caption>Comparaison des fenêtres</caption>
+          <thead><tr><th>Fenêtre</th><th>Largeur −3 dB</th><th>Lobe sec.</th><th>Marge écho</th></tr></thead>
+          <tbody>
+            <tr><td>Rectangulaire</td><td>0,89 bin</td><td>−13,3 dB</td><td>15,8 dB</td></tr>
+            <tr><td>Hamming</td><td>1,32 bin</td><td>−42,4 dB</td><td>33,0 dB</td></tr>
+            <tr class="retenu"><td>Hanning</td><td>1,47 bin</td><td>−31,5 dB</td><td>42,3 dB</td></tr>
+            <tr><td>Blackman</td><td>1,67 bin</td><td>−58,1 dB</td><td>43,2 dB</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="grille">
+        <figure class="carte-fig" data-src="figures/etape3_scenario_radar.png">
+          <img src="figures/etape3_scenario_radar.png" alt="Spectre en bande de base avec l'écho à 110 Hz selon la fenêtre" loading="lazy">
+          <figcaption><b>Scénario radar</b>Porteuse forte et écho 26 dB plus faible à 110 Hz : l'écho sort-il de la fuite ?</figcaption>
+        </figure>
+        <figure class="carte-fig" data-src="figures/etape3_fenetres.png">
+          <img src="figures/etape3_fenetres.png" alt="Forme des quatre fenêtres et leur réponse en fréquence" loading="lazy">
+          <figcaption><b>Les quatre fenêtres</b>Forme temporelle, lobe principal et lobes secondaires.</figcaption>
+        </figure>
+        <figure class="carte-fig" data-src="figures/etape3_fuite.png">
+          <img src="figures/etape3_fuite.png" alt="Fuite spectrale pour une fréquence sur la grille et entre deux points" loading="lazy">
+          <figcaption><b>Fuite spectrale</b>Sur la grille : aucune fuite ; entre deux points : −38 dB loin du pic.</figcaption>
+        </figure>
+        <figure class="carte-fig" data-src="figures/etape3_resolution.png">
+          <img src="figures/etape3_resolution.png" alt="Séparation de deux fréquences à 100 et 110 Hz" loading="lazy">
+          <figcaption><b>Résolution</b>100 et 110 Hz ne sont séparés qu'avec N = 256 ; le zero-padding seul ne suffit pas.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- Étape 4 -->
+    <section class="etape" data-etape="e4">
+      <div class="etape-entete">
+        <span class="etape-num">4</span>
+        <div>
+          <h2>Filtrage, densité spectrale, spectrogramme</h2>
+          <p>Ordre minimal du prototype : Butterworth 10, Chebychev I 8, Chebychev II 8. Écart-type du plancher : périodogramme 5,95 dB, Welch 0,95 dB, corrélogramme 0,70 dB. Erreur de vitesse : 0,67 m/s (64), 0,11 m/s (256), 0,51 m/s (1024).</p>
+        </div>
+      </div>
+      <div class="grille">
+        <figure class="carte-fig" data-src="figures/etape4_spectrogrammes.png">
+          <img src="figures/etape4_spectrogrammes.png" alt="Spectrogrammes avec des fenêtres de 64, 256 et 1024 échantillons" loading="lazy">
+          <figcaption><b>Compromis temps / fréquence</b>Fenêtres de 64, 256 et 1024 échantillons : 256 est le meilleur compromis.</figcaption>
+        </figure>
+        <figure class="carte-fig" data-src="figures/etape4_filtres.png">
+          <img src="figures/etape4_filtres.png" alt="Réponse en amplitude et retard de groupe de trois filtres passe-bande" loading="lazy">
+          <figcaption><b>Filtres passe-bande 17–21 kHz</b>Retard de groupe : Butterworth 0,89–1,55 ms, Chebychev I 0,86–2,83 ms, Chebychev II 0,62–1,20 ms.</figcaption>
+        </figure>
+        <figure class="carte-fig" data-src="figures/etape4_dsp.png">
+          <img src="figures/etape4_dsp.png" alt="Quatre estimateurs de la densité spectrale" loading="lazy">
+          <figcaption><b>Estimateurs de la densité spectrale</b>Le moyennage divise la variance par six mais abaisse le pic (23 dB au lieu de 35 dB).</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- Étape 5 -->
+    <section class="etape" data-etape="e5">
+      <div class="etape-entete">
+        <span class="etape-num">5</span>
+        <div>
+          <h2>Synthèse de filtres et prédiction linéaire</h2>
+          <p>Parks-McClellan tient le gabarit avec le moins de coefficients. L'AR n'est meilleur que sur les fenêtres très courtes : la FFT est retenue. Gain de prédiction : 5,7 dB (p = 1) à 23,9 dB (p = 8).</p>
+        </div>
+      </div>
+      <div class="tableaux deux">
+        <table>
+          <caption>Filtres RIF</caption>
+          <thead><tr><th>Méthode</th><th>Coeff.</th><th>Rejet</th><th>Retard</th></tr></thead>
+          <tbody>
+            <tr><td>Hamming</td><td>105</td><td>−46,5 dB</td><td>1,08 ms</td></tr>
+            <tr><td>Blackman</td><td>177</td><td>−73,0 dB</td><td>1,83 ms</td></tr>
+            <tr><td>Kaiser</td><td>85</td><td>−42,9 dB</td><td>0,88 ms</td></tr>
+            <tr class="retenu"><td>Parks-McClellan</td><td>67</td><td>−42,1 dB</td><td>0,69 ms</td></tr>
+          </tbody>
+        </table>
+        <table>
+          <caption>Erreur sur le décalage : FFT contre AR (ordre 8)</caption>
+          <thead><tr><th>Fenêtre N</th><th>FFT</th><th>AR</th></tr></thead>
+          <tbody>
+            <tr><td>32 (32 ms)</td><td>échec</td><td>1,06 Hz</td></tr>
+            <tr><td>64</td><td>0,59 Hz</td><td>0,52 Hz</td></tr>
+            <tr><td>128</td><td>0,17 Hz</td><td>0,38 Hz</td></tr>
+            <tr class="retenu"><td>256</td><td>0,06 Hz</td><td>0,34 Hz</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="grille">
+        <figure class="carte-fig" data-src="figures/etape5_ar_vs_fft.png">
+          <img src="figures/etape5_ar_vs_fft.png" alt="Spectre FFT et spectre AR d'un même signal court" loading="lazy">
+          <figcaption><b>FFT contre AR</b>Même signal de 64 ms : spectre FFT (Hanning) et spectre AR d'ordre 8.</figcaption>
+        </figure>
+        <figure class="carte-fig" data-src="figures/etape5_rif.png">
+          <img src="figures/etape5_rif.png" alt="Réponses en amplitude des filtres RIF et réponse impulsionnelle symétrique" loading="lazy">
+          <figcaption><b>Filtres RIF</b>Réponses en amplitude et réponse impulsionnelle symétrique (phase linéaire).</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- Résultat final -->
+    <section class="etape" data-etape="final">
+      <div class="etape-entete">
+        <span class="etape-num">✓</span>
+        <div>
+          <h2>Chaîne complète en simulation</h2>
+          <p>Hanning, Hamming et Blackman suivent la vitesse vraie ; la fenêtre rectangulaire bave à cause de la fuite de la porteuse. À l'étape 6, approche à 0,4 m/s détectée à 0,42 m/s, éloignement à 0,8 m/s détecté à 0,78 m/s.</p>
+        </div>
+      </div>
+      <div class="grille">
+        <figure class="carte-fig large" data-src="figures/radar_doppler_resultats.png">
+          <img src="figures/radar_doppler_resultats.png" alt="Spectrogramme en bande de base, vitesse estimée selon la fenêtre et signal en bande de base" loading="lazy">
+          <figcaption><b>Spectrogramme, vitesse estimée et bande de base</b>Approche puis éloignement à 1 m/s, comparaison des quatre fenêtres.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <footer class="pied">
+      Toutes les performances chiffrées proviennent de signaux simulés, sauf l'étape 0.
+      Chiffres repris du rapport de projet.
+    </footer>
+  </main>
+
+  <!-- Agrandissement d'une figure -->
+  <dialog id="visionneuse" class="visionneuse" aria-label="Figure agrandie">
+    <div class="vis-barre">
+      <span id="vis-titre" class="vis-titre"></span>
+      <button id="vis-fermer" class="vis-bouton" aria-label="Fermer">×</button>
+    </div>
+    <div class="vis-image">
+      <button id="vis-prec" class="vis-nav prec" aria-label="Figure précédente">‹</button>
+      <img id="vis-img" alt="">
+      <button id="vis-suiv" class="vis-nav suiv" aria-label="Figure suivante">›</button>
+    </div>
+    <p id="vis-legende" class="vis-legende"></p>
+  </dialog>
+
+  <script src="tableau-de-bord.js"></script>
+</body>
+</html>

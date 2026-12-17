@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#060a1c">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="description" content="Radar Doppler acoustique : détection du mouvement de la main par ultrasons à 19 kHz.">
+  <title>Radar Doppler</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app">
+    <header class="entete">
+      <div class="titre">
+        <span class="logo" aria-hidden="true"></span>
+        <h1>Radar Doppler</h1>
+      </div>
+      <div class="entete-droite">
+        <a class="lien-tdb" href="tableau-de-bord.html" title="Tableau de bord du projet">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="9" rx="1.5"/><rect x="13" y="4" width="7" height="5" rx="1.5"/><rect x="13" y="11" width="7" height="9" rx="1.5"/><rect x="4" y="15" width="7" height="5" rx="1.5"/></svg>
+          <span>Tableau de bord</span>
+        </a>
+        <span id="etat" class="pastille" data-etat="arret">Arrêté</span>
+      </div>
+    </header>
+
+    <div id="messages" class="messages" aria-live="polite"></div>
+
+    <main class="scene">
+      <div class="radar-zone">
+        <canvas id="radar" aria-hidden="true"></canvas>
+        <div class="radar-centre">
+          <div id="niveau-pct" class="niveau-pct">0</div>
+          <div class="niveau-legende">% proximité</div>
+        </div>
+        <div id="calib" class="calib" hidden>
+          <div class="calib-titre">Ne bougez pas</div>
+          <div id="calib-sous" class="calib-sous">Calibration…</div>
+          <div class="calib-barre"><span id="calib-prog"></span></div>
+        </div>
+        <div id="accueil" class="accueil">
+          Approchez la main de l'appareil : le son monte.<br>Éloignez-la : il diminue.
+        </div>
+      </div>
+
+      <section class="mesures">
+        <div id="carte-direction" class="carte direction" data-dir="immobile">
+          <div class="fleche-cadre" aria-hidden="true">
+            <svg class="fleche" viewBox="0 0 24 24"><path d="M12 4v15M6 13l6 6 6-6"/></svg>
+            <svg class="point" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/></svg>
+          </div>
+          <div>
+            <div class="etiquette">Direction</div>
+            <div id="direction" class="valeur">IMMOBILE</div>
+          </div>
+        </div>
+        <div class="carte">
+          <div class="etiquette">Vitesse</div>
+          <div class="valeur"><span id="vitesse">0,00</span> <small>m/s</small></div>
+          <div id="vitesse-vraie" class="aide"></div>
+        </div>
+      </section>
+
+      <div class="jauge">
+        <div class="jauge-entete"><span>Proximité</span><span id="jauge-val">0 %</span></div>
+        <div class="jauge-piste"><div id="jauge-rempli" class="jauge-rempli"></div></div>
+      </div>
+
+      <div class="spectro-zone">
+        <div class="spectro-entete">
+          <span>Spectrogramme Doppler</span>
+          <span class="aide">haut : approche · bas : éloignement</span>
+        </div>
+        <div class="spectro-cadre">
+          <canvas id="spectro" aria-hidden="true"></canvas>
+          <span class="spectro-graduation haut">+250 Hz</span>
+          <span class="spectro-graduation bas">−250 Hz</span>
+        </div>
+      </div>
+    </main>
+
+    <footer class="commandes">
+      <button id="btn-reglages" class="bouton icone" aria-expanded="false" aria-controls="reglages" title="Réglages">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>
+        <span class="sr">Réglages</span>
+      </button>
+      <button id="btn-sim" class="bouton secondaire">Simulation</button>
+      <button id="btn-demarrer" class="bouton principal">Démarrer</button>
+    </footer>
+  </div>
+
+  <div id="voile" class="voile"></div>
+  <section id="reglages" class="reglages" aria-label="Réglages" aria-hidden="true">
+    <div class="poignee" aria-hidden="true"></div>
+    <div class="reglages-entete">
+      <h2>Réglages</h2>
+      <button id="btn-fermer" class="bouton-texte">Fermer</button>
+    </div>
+
+    <div class="groupe">
+      <label class="ligne">
+        <span>Fréquence de la porteuse <output id="val-f0">19 000 Hz</output></span>
+        <input id="r-f0" type="range" min="17000" max="20000" step="100" value="19000">
+      </label>
+      <label class="ligne">
+        <span>Niveau de la porteuse <output id="val-porteuse">50 %</output></span>
+        <input id="r-porteuse" type="range" min="0.1" max="1" step="0.05" value="0.5">
+      </label>
+      <label class="ligne">
+        <span>Sensibilité <output id="val-sensibilite">1,0</output></span>
+        <input id="r-sensibilite" type="range" min="0.5" max="3" step="0.1" value="1">
+      </label>
+      <label class="ligne">
+        <span>Volume max du son <output id="val-volume">60 %</output></span>
+        <input id="r-volume" type="range" min="0" max="1" step="0.05" value="0.6">
+      </label>
+      <label class="ligne">
+        <span>Type de son</span>
+        <select id="r-son">
+          <option value="sine">Doux (sinus)</option>
+          <option value="triangle">Rond (triangle)</option>
+          <option value="sawtooth">Brillant (dent de scie filtrée)</option>
+        </select>
+      </label>
+      <label class="ligne">
+        <span>SNR de la simulation <output id="val-snr">15 dB</output></span>
+        <input id="r-snr" type="range" min="-5" max="30" step="1" value="15">
+      </label>
+    </div>
+
+    <div class="boutons-ligne">
+      <button id="btn-recalibrer" class="bouton secondaire petit">Recalibrer</button>
+      <button id="btn-test" class="bouton secondaire petit">Test automatique</button>
+    </div>
+
+    <div id="test-resultat" class="test-resultat" hidden>
+      <div id="test-titre" class="test-titre"></div>
+      <ul id="test-liste" class="test-liste"></ul>
+      <canvas id="test-courbe" class="test-courbe"></canvas>
+      <div class="legende">
+        <span><i class="l-vraie"></i>vitesse vraie</span>
+        <span><i class="l-estimee"></i>vitesse estimée</span>
+        <span><i class="l-niveau"></i>niveau de proximité</span>
+      </div>
+    </div>
+
+    <h3>Diagnostic</h3>
+    <dl id="diagnostic" class="diagnostic"></dl>
+  </section>
+
+  <script src="radar-worklet.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

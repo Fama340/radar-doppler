@@ -1,0 +1,20 @@
+# Liste blanche : tout est ignoré par défaut, seuls les fichiers
+# de l'application web listés ci-dessous sont suivis par git.
+# Les scripts Python, audios, vidéos, rapports, zip et réglages
+# locaux restent donc hors du dépôt, même s'ils sont ajoutés plus tard.
+*
+
+!.gitignore
+!.nojekyll
+!README.md
+!index.html
+!style.css
+!app.js
+!radar-worklet.js
+!tableau-de-bord.html
+!tableau-de-bord.css
+!tableau-de-bord.js
+
+# Figures du tableau de bord : les PNG seulement (pas le rapport PDF)
+!figures/
+!figures/*.png
