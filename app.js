@@ -10,7 +10,7 @@ const REGLAGES_DEFAUT = {
   niveauPorteuse: 0.5,  // amplitude de la porteuse (tonalite() du Python : 0,5)
   sensibilite: 1,
   volumeMax: 0.6,
-  typeSon: 'sine',
+  typeSon: 'alarme',
   snrSim: 15,           // dB
 };
 
@@ -22,6 +22,15 @@ const SON = {
   TAU_GAIN: 0.05,       // s
   TAU_COUPURE: 0.15,    // s, coupure en douceur quand le niveau retombe à zéro
   SEUIL_SILENCE: 0.01,
+  // Mode « alarme » (radar de recul) : bips en onde carrée, de plus en plus
+  // rapides et aigus à l'approche, son continu tout près.
+  ALARME: {
+    F_BASE: 880,          // Hz au niveau 0 (880 -> 1500 Hz au niveau 1)
+    MONTEE_HAUTEUR: 0.7,
+    CADENCE_MIN: 2.5,     // bips par seconde au niveau ~0
+    CADENCE_MAX: 12,      // bips par seconde juste avant le son continu
+    SEUIL_CONTINU: 0.85,  // au-delà : son continu
+  },
 };
 
 const RAMPE_PORTEUSE = 0.3;    // s, montée / descente douce de la porteuse
@@ -324,19 +333,49 @@ function creerPorteuse() {
 function creerRetour() {
   const ctx = app.ctx;
   const osc = ctx.createOscillator();
-  osc.type = app.reglages.typeSon;
   osc.frequency.value = SON.F_BASE;
+  // Hacheur : gain modulé par un oscillateur carré basse fréquence (bips).
+  // Son gain vaut base + profondeur × carré(t) : 0,5 + 0,5 × ±1 -> 0 ou 1.
+  const hacheur = ctx.createGain();
+  const lfo = ctx.createOscillator();
+  lfo.type = 'square';
+  lfo.frequency.value = SON.ALARME.CADENCE_MIN;
+  const profondeur = ctx.createGain();
+  lfo.connect(profondeur);
+  profondeur.connect(hacheur.gain);
+  // Deux passe-bas en cascade APRÈS le hacheur : les fronts des bips et les
+  // harmoniques de l'onde carrée sont atténués d'environ 75 dB à 19 kHz,
+  // pour ne pas polluer la bande de la porteuse.
   const filtre = ctx.createBiquadFilter();
   filtre.type = 'lowpass';
   filtre.frequency.value = SON.F_FILTRE;
   filtre.Q.value = 0.7;
+  const filtre2 = ctx.createBiquadFilter();
+  filtre2.type = 'lowpass';
+  filtre2.frequency.value = SON.F_FILTRE;
+  filtre2.Q.value = 0.7;
   const gain = ctx.createGain();
   gain.gain.value = 0;
-  osc.connect(filtre);
-  filtre.connect(gain);
+  osc.connect(hacheur);
+  hacheur.connect(filtre);
+  filtre.connect(filtre2);
+  filtre2.connect(gain);
   gain.connect(ctx.destination);
   osc.start();
-  app.retour = { osc, filtre, gain };
+  lfo.start();
+  app.retour = { osc, hacheur, lfo, profondeur, filtre, filtre2, gain };
+  appliquerTypeSon();
+}
+
+// Règle l'onde et le hacheur selon le type de son choisi.
+function appliquerTypeSon() {
+  const r = app.retour;
+  if (!r) return;
+  const alarme = app.reglages.typeSon === 'alarme';
+  r.osc.type = alarme ? 'square' : app.reglages.typeSon;
+  const t = app.ctx.currentTime;
+  r.hacheur.gain.setValueAtTime(alarme ? 0.5 : 1, t);
+  r.profondeur.gain.setValueAtTime(alarme ? 0.5 : 0, t);
 }
 
 function verifierMicro(flux) {
@@ -441,9 +480,22 @@ function majSon() {
   if (n < SON.SEUIL_SILENCE) {
     r.gain.gain.setTargetAtTime(0, t, SON.TAU_COUPURE);
   } else {
-    const g = SON.VOLUME_ABSOLU * app.reglages.volumeMax * Math.pow(n, 1.5);
-    r.gain.gain.setTargetAtTime(g, t, SON.TAU_GAIN);
-    r.osc.frequency.setTargetAtTime(SON.F_BASE * (1 + SON.MONTEE_HAUTEUR * n), t, 0.08);
+    if (app.reglages.typeSon === 'alarme') {
+      const A = SON.ALARME;
+      // Volume moins progressif qu'en mode doux : l'alerte s'entend dès le début.
+      const g = SON.VOLUME_ABSOLU * app.reglages.volumeMax * (0.35 + 0.65 * n);
+      r.gain.gain.setTargetAtTime(g, t, SON.TAU_GAIN);
+      r.osc.frequency.setTargetAtTime(A.F_BASE * (1 + A.MONTEE_HAUTEUR * n), t, 0.05);
+      const continu = n >= A.SEUIL_CONTINU;
+      const cadence = A.CADENCE_MIN + (A.CADENCE_MAX - A.CADENCE_MIN) * Math.min(1, n / A.SEUIL_CONTINU);
+      r.lfo.frequency.setTargetAtTime(cadence, t, 0.05);
+      r.hacheur.gain.setTargetAtTime(continu ? 1 : 0.5, t, 0.02);
+      r.profondeur.gain.setTargetAtTime(continu ? 0 : 0.5, t, 0.02);
+    } else {
+      const g = SON.VOLUME_ABSOLU * app.reglages.volumeMax * Math.pow(n, 1.5);
+      r.gain.gain.setTargetAtTime(g, t, SON.TAU_GAIN);
+      r.osc.frequency.setTargetAtTime(SON.F_BASE * (1 + SON.MONTEE_HAUTEUR * n), t, 0.08);
+    }
   }
 }
 
@@ -561,7 +613,7 @@ function brancherReglages() {
   el.rSon.addEventListener('change', () => {
     app.reglages.typeSon = el.rSon.value;
     sauverReglages();
-    if (app.retour) app.retour.osc.type = app.reglages.typeSon;
+    appliquerTypeSon();
   });
   el.rSnr.addEventListener('input', () => { el.valSnr.textContent = `${el.rSnr.value} dB`; });
   el.rSnr.addEventListener('change', () => {
